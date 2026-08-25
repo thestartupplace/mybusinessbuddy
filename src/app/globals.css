@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --surface-base: 248 250 252;
+  --surface-raised: 255 255 255;
+  --surface-sunken: 241 245 249;
+  --surface-border: 226 232 240;
+  --ink: 15 23 42;
+  --ink-muted: 71 85 105;
+  --ink-faint: 148 163 184;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.dark {
+  --surface-base: 8 11 22;
+  --surface-raised: 17 22 38;
+  --surface-sunken: 12 16 30;
+  --surface-border: 34 42 64;
+  --ink: 237 242 255;
+  --ink-muted: 158 170 199;
+  --ink-faint: 108 120 149;
+}
+
+@layer base {
+  * {
+    @apply border-surface-border;
+  }
+  html,
+  body {
+    @apply bg-surface-base text-ink antialiased;
+  }
+  body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-surface-border bg-surface-raised shadow-card;
+  }
+  .focus-ring {
+    @apply outline-none ring-offset-2 ring-offset-surface-base focus-visible:ring-2 focus-visible:ring-brand-500;
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Recharts polish */
+.recharts-cartesian-axis-tick text {
+  fill: rgb(var(--ink-faint));
+  font-size: 11px;
+}
+.recharts-cartesian-grid line {
+  stroke: rgb(var(--surface-border));
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--surface-border));
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
