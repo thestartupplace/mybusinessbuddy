@@ -29,5 +29,8 @@ export default defineConfig({
     url: "http://localhost:3100",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // `npm run start` runs in production mode, where /api/admin/reset 404s
+    // unless explicitly opted in — the specs need it to isolate each test.
+    env: { ALLOW_DATA_RESET: "1" },
   },
 });

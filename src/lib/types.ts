@@ -177,3 +177,20 @@ export interface AgentInsight {
   kpiIds: string[];
   action?: string;
 }
+
+/** One field changed on a KPI, recorded for the Activity feed. */
+export interface ActivityChange {
+  field: "actual" | "target" | "notes";
+  from: number | string | null;
+  to: number | string | null;
+}
+
+export interface ActivityEvent {
+  id: string;
+  /** A single-KPI edit from the drawer, or a row applied from an uploaded report. */
+  kind: "edit" | "import";
+  kpiId: string;
+  kpiName: string;
+  changes: ActivityChange[];
+  at: string;
+}

@@ -76,6 +76,24 @@ test.describe("dashboard", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
   });
+
+  test("importing a CSV report updates matching KPIs", async ({ page }) => {
+    const row = page.locator("tr", { hasText: "CSAT" }).first();
+    const csv = "KPI,Actual,Target\nCSAT,99,90\n";
+    await page
+      .getByLabel("Upload performance report CSV")
+      .setInputFiles({ name: "report.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await expect(page.getByText("1 KPI updated from the report")).toBeVisible();
+    await expect(row).toContainText("110%");
+  });
+
+  test("an import row that matches nothing reports an error", async ({ page }) => {
+    const csv = "KPI,Actual\nNot A Real KPI,10\n";
+    await page
+      .getByLabel("Upload performance report CSV")
+      .setInputFiles({ name: "report.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+    await expect(page.getByText(/no KPI named/)).toBeVisible();
+  });
 });
 
 test.describe("insights agent", () => {
@@ -155,5 +173,60 @@ test.describe("accessibility and layout", () => {
         { timeout: 10_000 },
       )
       .toBe(true);
+  });
+});
+
+test.describe("sidebar navigation", () => {
+  test.beforeEach(async ({ page, request }) => {
+    await resetData(request);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Performance Overview" })).toBeVisible();
+    // The sidebar (and therefore section navigation) only renders at desktop widths.
+    test.skip((page.viewportSize()?.width ?? 1280) < 1024, "Sidebar nav is desktop-only");
+  });
+
+  test("every section renders its own content", async ({ page }) => {
+    const sections = [
+      "KPI Library",
+      "Teams",
+      "Departments",
+      "Analytics",
+      "Reports",
+      "Activity",
+    ];
+    for (const label of sections) {
+      await page.getByRole("button", { name: label }).click();
+      await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+    }
+  });
+
+  test("clicking a team card filters the KPI Library to that team", async ({ page }) => {
+    await page.getByRole("button", { name: "Teams" }).click();
+    await page.getByRole("button", { name: /Support/ }).first().click();
+
+    await expect(page.getByRole("heading", { name: "KPI Library" })).toBeVisible();
+    await expect(page).toHaveURL(/team=/);
+  });
+
+  test("clicking a department card filters the KPI Library to that department", async ({ page }) => {
+    await page.getByRole("button", { name: "Departments" }).click();
+    await page.locator("main").getByRole("button").first().click();
+
+    await expect(page.getByRole("heading", { name: "KPI Library" })).toBeVisible();
+    await expect(page).toHaveURL(/dept=/);
+  });
+
+  test("an edit shows up in the Activity feed", async ({ page }) => {
+    const row = page.locator("tr", { hasText: "CSAT" }).first();
+    await row.click();
+    await page.getByRole("button", { name: "Update value" }).click();
+    const dialog = page.getByRole("dialog", { name: /Update CSAT/ });
+    await dialog.locator('input[type="number"]').first().fill("95");
+    await dialog.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("CSAT updated")).toBeVisible();
+
+    await page.getByRole("button", { name: "Activity" }).click();
+    await expect(page.getByText(/CSAT edited/)).toBeVisible();
+    await expect(page.getByText(/Actual/)).toBeVisible();
   });
 });

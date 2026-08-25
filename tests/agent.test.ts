@@ -10,6 +10,7 @@ const snapshot = {
   teams,
   members,
   kpis,
+  activity: [],
   readAt: "2026-08-25T00:00:00.000Z",
 };
 const all = selectAllInsights(snapshot, "weekly");

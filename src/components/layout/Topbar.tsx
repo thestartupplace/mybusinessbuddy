@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Command, Download, Moon, Search, Sun } from "lucide-react";
+import { Bell, Command, Download, Moon, Search, Sun, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/format";
 
@@ -9,14 +9,17 @@ export function Topbar({
   onSearchChange,
   periodLabel,
   onExport,
+  onImport,
 }: {
   search: string;
   onSearchChange: (value: string) => void;
   periodLabel: string;
   onExport?: () => void;
+  onImport?: (file: File) => void;
 }) {
   const [dark, setDark] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // ⌘K / Ctrl-K focuses search — the hint in the field is not decorative.
   useEffect(() => {
@@ -77,6 +80,24 @@ export function Topbar({
       </span>
 
       <div className="ml-auto flex items-center gap-1.5">
+        <IconButton
+          label="Import report"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <Upload className="h-[18px] w-[18px]" />
+        </IconButton>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".csv,text/csv"
+          aria-label="Upload performance report CSV"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) onImport?.(file);
+            e.target.value = "";
+          }}
+        />
         <IconButton label="Export report" onClick={onExport}>
           <Download className="h-[18px] w-[18px]" />
         </IconButton>

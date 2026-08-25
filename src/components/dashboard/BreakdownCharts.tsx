@@ -23,19 +23,20 @@ export function TeamPerformanceChart({
   rollups,
   activeId,
   onSelect,
+  title = "Team Scorecards",
+  subtitle = "Weighted attainment by team — click a bar to filter",
 }: {
   rollups: Rollup[];
   activeId: string;
   onSelect?: (id: string) => void;
+  title?: string;
+  subtitle?: string;
 }) {
   const data = rollups.map((r) => ({ ...r, fill: STATUS_META[r.status].hex }));
 
   return (
     <Card className="self-start">
-      <CardHeader
-        title="Team Scorecards"
-        subtitle="Weighted attainment by team — click a bar to filter"
-      />
+      <CardHeader title={title} subtitle={subtitle} />
       {data.length === 0 ? (
         <Empty label="No teams in view" />
       ) : (

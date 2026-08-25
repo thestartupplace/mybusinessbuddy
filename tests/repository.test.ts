@@ -100,4 +100,41 @@ describe("InMemoryKpiRepository", () => {
     const after = await repository.updateKpi("kpi-csat", { actual: 88 });
     expect(Date.parse(after.updatedAt)).toBeGreaterThanOrEqual(Date.parse(before));
   });
+
+  it("records an activity event with the changed fields, newest first", async () => {
+    await repository.updateKpi("kpi-csat", { actual: 91, target: 90 });
+    await repository.updateKpi("kpi-csat", { notes: "Escalated to support lead" });
+
+    const events = await repository.listActivity();
+    expect(events).toHaveLength(2);
+    expect(events[0].changes).toEqual([
+      { field: "notes", from: null, to: "Escalated to support lead" },
+    ]);
+    expect(events[1].kpiId).toBe("kpi-csat");
+    expect(events[1].changes).toEqual(
+      expect.arrayContaining([
+        { field: "actual", from: expect.any(Number), to: 91 },
+        { field: "target", from: expect.any(Number), to: 90 },
+      ]),
+    );
+  });
+
+  it("does not log an event when the patched value is unchanged", async () => {
+    const current = (await repository.getKpi("kpi-csat"))!;
+    await repository.updateKpi("kpi-csat", { actual: current.actual });
+    expect(await repository.listActivity()).toEqual([]);
+  });
+
+  it("tags an import-sourced update distinctly from a manual edit", async () => {
+    await repository.updateKpi("kpi-csat", { actual: 77 }, "import");
+    const [event] = await repository.listActivity();
+    expect(event.kind).toBe("import");
+  });
+
+  it("clears activity on reset", async () => {
+    await repository.updateKpi("kpi-csat", { actual: 77 });
+    expect(await repository.listActivity()).not.toEqual([]);
+    await repository.reset();
+    expect(await repository.listActivity()).toEqual([]);
+  });
 });

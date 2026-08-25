@@ -17,21 +17,24 @@ import { useState } from "react";
 import { cn } from "@/lib/format";
 
 const NAV = [
-  { id: "overview", label: "Overview", icon: Gauge, badge: null },
-  { id: "kpis", label: "KPI Library", icon: Target, badge: "22" },
-  { id: "teams", label: "Teams", icon: Users, badge: null },
-  { id: "departments", label: "Departments", icon: Building2, badge: null },
-  { id: "analytics", label: "Analytics", icon: BarChart3, badge: null },
-  { id: "reports", label: "Reports", icon: FileBarChart, badge: null },
-  { id: "activity", label: "Activity", icon: Activity, badge: "3" },
+  { id: "overview", label: "Overview", icon: Gauge },
+  { id: "kpis", label: "KPI Library", icon: Target },
+  { id: "teams", label: "Teams", icon: Users },
+  { id: "departments", label: "Departments", icon: Building2 },
+  { id: "analytics", label: "Analytics", icon: BarChart3 },
+  { id: "reports", label: "Reports", icon: FileBarChart },
+  { id: "activity", label: "Activity", icon: Activity },
 ] as const;
 
 export function Sidebar({
   active = "overview",
+  badges = {},
   onNavigate,
   onOpenAgent,
 }: {
   active?: string;
+  /** Dynamic counts keyed by nav id — omitted ids show no badge. */
+  badges?: Partial<Record<(typeof NAV)[number]["id"], number>>;
   onNavigate?: (id: string) => void;
   onOpenAgent?: () => void;
 }) {
@@ -70,6 +73,7 @@ export function Sidebar({
         {NAV.map((item) => {
           const Icon = item.icon;
           const isActive = item.id === active;
+          const badge = badges[item.id];
           return (
             <button
               key={item.id}
@@ -93,9 +97,9 @@ export function Sidebar({
               {!collapsed && (
                 <>
                   <span className="truncate font-medium">{item.label}</span>
-                  {item.badge && (
+                  {!!badge && (
                     <span className="ml-auto rounded-md bg-surface-sunken px-1.5 py-0.5 text-[10px] font-semibold text-ink-muted">
-                      {item.badge}
+                      {badge > 99 ? "99+" : badge}
                     </span>
                   )}
                 </>

@@ -1,5 +1,6 @@
+import { parseCsv } from "./csv";
 import { enrich, healthScore, statusCounts, statusOf } from "./metrics";
-import type { Snapshot } from "./repository";
+import type { KpiPatch, Snapshot } from "./repository";
 import type {
   AgentContext,
   Filters,
@@ -358,4 +359,94 @@ export function toCsv(list: KpiInsight[]): string {
       .join(","),
   );
   return [headers.join(","), ...rows].join("\n");
+}
+
+/* ---------- import ---------- */
+
+export interface ImportPatch {
+  id: string;
+  name: string;
+  patch: KpiPatch;
+}
+
+export interface ImportOutcome {
+  patches: ImportPatch[];
+  errors: string[];
+}
+
+/**
+ * Matches an uploaded report against the KPIs already on record and produces
+ * the patches to apply. Rows are matched by name (case-insensitive) against
+ * the "KPI" column, so a report exported via `toCsv`, edited in a
+ * spreadsheet, and re-uploaded round-trips without any reformatting.
+ */
+export function buildImportPatches(
+  csv: string,
+  kpis: Array<{ id: string; name: string }>,
+): ImportOutcome {
+  const rows = parseCsv(csv);
+  if (rows.length === 0) return { patches: [], errors: ["The file is empty."] };
+
+  const [headerRow, ...dataRows] = rows;
+  const header = headerRow.map((h) => h.trim().toLowerCase());
+  const nameIdx = header.findIndex((h) => h === "kpi" || h === "name");
+  const actualIdx = header.indexOf("actual");
+  const targetIdx = header.indexOf("target");
+  const notesIdx = header.indexOf("notes");
+
+  if (nameIdx === -1)
+    return { patches: [], errors: ['Missing a "KPI" column.'] };
+  if (actualIdx === -1 && targetIdx === -1)
+    return {
+      patches: [],
+      errors: ['Need at least an "Actual" or "Target" column.'],
+    };
+
+  const byName = new Map(kpis.map((k) => [k.name.trim().toLowerCase(), k]));
+  const patches: ImportPatch[] = [];
+  const errors: string[] = [];
+
+  dataRows.forEach((row, i) => {
+    if (row.every((cell) => cell.trim() === "")) return; // blank line
+    const line = i + 2; // header occupies line 1
+
+    const name = (row[nameIdx] ?? "").trim();
+    if (!name) {
+      errors.push(`Row ${line}: missing KPI name.`);
+      return;
+    }
+    const kpi = byName.get(name.toLowerCase());
+    if (!kpi) {
+      errors.push(`Row ${line}: no KPI named "${name}".`);
+      return;
+    }
+
+    const patch: KpiPatch = {};
+    if (actualIdx !== -1 && row[actualIdx]?.trim()) {
+      const n = Number(row[actualIdx]);
+      if (!Number.isFinite(n)) {
+        errors.push(`Row ${line} (${name}): "Actual" is not a number.`);
+        return;
+      }
+      patch.actual = n;
+    }
+    if (targetIdx !== -1 && row[targetIdx]?.trim()) {
+      const n = Number(row[targetIdx]);
+      if (!Number.isFinite(n) || n <= 0) {
+        errors.push(
+          `Row ${line} (${name}): "Target" must be a number greater than zero.`,
+        );
+        return;
+      }
+      patch.target = n;
+    }
+    if (notesIdx !== -1 && row[notesIdx] !== undefined) {
+      patch.notes = row[notesIdx];
+    }
+
+    if (Object.keys(patch).length === 0) return; // nothing to change
+    patches.push({ id: kpi.id, name: kpi.name, patch });
+  });
+
+  return { patches, errors };
 }
